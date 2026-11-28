@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/apiConfig";
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Award,
@@ -261,7 +262,7 @@ export const JkepmAppraisalPortal: React.FC<JkepmAppraisalPortalProps> = ({
   const [backendSyncedAt, setBackendSyncedAt] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    fetch('/api/jkepm/state')
+    apiFetch('/api/jkepm/state')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data) return;
@@ -314,7 +315,7 @@ export const JkepmAppraisalPortal: React.FC<JkepmAppraisalPortalProps> = ({
       newValue,
     };
     setAuditLogs((prev) => [entry, ...prev].slice(0, 300));
-    fetch('/api/jkepm/audit', {
+    apiFetch('/api/jkepm/audit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(entry),
@@ -541,7 +542,7 @@ export const JkepmAppraisalPortal: React.FC<JkepmAppraisalPortalProps> = ({
       });
 
       // Sync to Express REST API
-      fetch(isExisting ? `/api/jkepm/submissions/${encodeURIComponent(finalized.id)}` : '/api/jkepm/submissions', {
+      apiFetch(isExisting ? `/api/jkepm/submissions/${encodeURIComponent(finalized.id)}` : '/api/jkepm/submissions', {
         method: isExisting ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(finalized),
@@ -603,7 +604,7 @@ export const JkepmAppraisalPortal: React.FC<JkepmAppraisalPortalProps> = ({
         );
       }
 
-      fetch(`/api/jkepm/submissions/${encodeURIComponent(target.id)}?authorizedAdmin=${isAdminUser ? 'true' : 'false'}`, {
+      apiFetch(`/api/jkepm/submissions/${encodeURIComponent(target.id)}?authorizedAdmin=${isAdminUser ? 'true' : 'false'}`, {
         method: 'DELETE',
       }).catch(() => {});
 
@@ -868,7 +869,7 @@ export const JkepmAppraisalPortal: React.FC<JkepmAppraisalPortalProps> = ({
 
     const commitMigration = () => {
       setCpisMigrations((prev) => [migration, ...prev]);
-      fetch('/api/jkepm/cpis-migrations', {
+      apiFetch('/api/jkepm/cpis-migrations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(migration),
@@ -954,7 +955,7 @@ export const JkepmAppraisalPortal: React.FC<JkepmAppraisalPortalProps> = ({
     };
     setCpisMigrations((prev) => prev.map((m) => (m.id === mig.id ? updatedMig : m)));
     syncCpisMigrationToFirestore(updatedMig, false).catch(() => {});
-    fetch('/api/jkepm/cpis-migrations', {
+    apiFetch('/api/jkepm/cpis-migrations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(updatedMig),
@@ -1005,7 +1006,7 @@ export const JkepmAppraisalPortal: React.FC<JkepmAppraisalPortalProps> = ({
     };
 
     setReports((prev) => prev.map((r) => (r.id === rep.id ? updated : r)));
-    fetch(`/api/jkepm/submissions/${encodeURIComponent(updated.id)}`, {
+    apiFetch(`/api/jkepm/submissions/${encodeURIComponent(updated.id)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(updated),

@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/apiConfig";
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -331,7 +332,7 @@ export const SmartOcrBulkImportTab: React.FC<SmartOcrBulkImportTabProps> = ({
 
     try {
       if (selectedFiles.length > 0) {
-        const resp = await fetch('/api/ocr/extract-students', {
+        const resp = await apiFetch('/api/ocr/extract-students', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

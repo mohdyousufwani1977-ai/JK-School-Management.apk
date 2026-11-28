@@ -1,3 +1,4 @@
+import { apiFetch } from "./apiConfig";
 import { AttendanceRecord, Examination, Student, TeacherLeaveApplication } from '../types';
 import { persistPushNotificationToFirestore } from '../firebase';
 
@@ -112,7 +113,7 @@ export function emitPushNotification(
 
   // Sync notification to backend /api/notifications for multi-role, school-isolated delivery
   if (typeof fetch !== 'undefined') {
-    fetch('/api/notifications', {
+    apiFetch('/api/notifications', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

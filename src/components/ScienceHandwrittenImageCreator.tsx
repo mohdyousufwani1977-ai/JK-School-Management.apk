@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/apiConfig";
 import React, { useState } from 'react';
 import {
   FlaskConical,
@@ -101,7 +102,7 @@ export const ScienceHandwrittenImageCreator: React.FC<ScienceHandwrittenImageCre
     inkTheme: NotebookInkTheme;
     regenerateSeed?: number;
   }): Promise<GeneratedSciencePage> => {
-    const res = await fetch('/api/ai/science-handwritten-image', {
+    const res = await apiFetch('/api/ai/science-handwritten-image', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

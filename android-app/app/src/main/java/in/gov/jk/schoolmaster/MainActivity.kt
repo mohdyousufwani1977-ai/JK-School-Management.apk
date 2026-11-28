@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -75,6 +76,7 @@ import `in`.gov.jk.schoolmaster.ui.IdCardTargetType
 import `in`.gov.jk.schoolmaster.ui.ProtectedModulesScreen
 import `in`.gov.jk.schoolmaster.ui.QrIdCardScreen
 import `in`.gov.jk.schoolmaster.ui.SchoolPortalWebView
+import `in`.gov.jk.schoolmaster.ui.TeachersManualScreen
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -100,6 +102,7 @@ private enum class AppTab(val label: String) {
     PORTAL("Portal"),
     QR_IDS("QR IDs"),
     AI_EDU("AI Edu"),
+    TEACHERS_MANUAL("Manual"),
     UPDATES("Settings")
 }
 
@@ -276,6 +279,13 @@ fun SchoolMasterApp(activity: FragmentActivity) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { activeTab = AppTab.TEACHERS_MANUAL }) {
+                        Icon(
+                            imageVector = Icons.Rounded.MenuBook,
+                            contentDescription = "Teachers Manual & J&K Calendar",
+                            tint = if (activeTab == AppTab.TEACHERS_MANUAL) Color(0xFF4F46E5) else Color(0xFF475569)
+                        )
+                    }
                     IconButton(onClick = { activeTab = AppTab.AI_EDU }) {
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
@@ -488,6 +498,12 @@ fun SchoolMasterApp(activity: FragmentActivity) {
             )
 
             AppTab.AI_EDU -> AiSmartEduScreen(modifier = contentModifier)
+
+            AppTab.TEACHERS_MANUAL -> TeachersManualScreen(
+                teachers = allTeachers,
+                teacherAttendance = teacherAttendance,
+                modifier = contentModifier
+            )
 
             AppTab.PORTAL -> SchoolPortalWebView(modifier = contentModifier)
         }

@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/apiConfig";
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   HelpCircle,
@@ -275,7 +276,7 @@ export const StudioImageQaGenerator: React.FC<StudioImageQaGeneratorProps> = ({
         return { base64, mimeType, name: img.name };
       });
 
-      const res = await fetch('/api/smart-edu/generate', {
+      const res = await apiFetch('/api/smart-edu/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -350,7 +351,7 @@ export const StudioImageQaGenerator: React.FC<StudioImageQaGeneratorProps> = ({
         const { base64, mimeType } = extractBase64Payload(img.dataUrl);
         return { base64, mimeType, name: img.name };
       });
-      const res = await fetch('/api/smart-edu/generate', {
+      const res = await apiFetch('/api/smart-edu/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

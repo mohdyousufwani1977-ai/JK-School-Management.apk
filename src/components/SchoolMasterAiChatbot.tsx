@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/apiConfig";
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -111,7 +112,7 @@ export const SchoolMasterAiChatbot: React.FC<SchoolMasterAiChatbotProps> = ({
     setIsSending(true);
 
     try {
-      const response = await fetch('/api/ai-chatbot', {
+      const response = await apiFetch('/api/ai-chatbot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

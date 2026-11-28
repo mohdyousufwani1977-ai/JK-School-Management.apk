@@ -25,6 +25,8 @@ import { SchoolProfile, User } from '../types';
 import { printHtmlDocumentSafely } from '../utils/studioMediaStore';
 import { exportAllDiaryRecordsZip } from '../utils/diaryZipExport';
 import { apiFetch } from '../utils/apiConfig';
+import { DiaryOfflineVoicePanel } from './DiaryOfflineVoicePanel';
+import type { OfflineVoiceObservation } from '../utils/diaryOfflineVoiceDb';
 import { guardSensitiveExport } from '../utils/biometricProtection';
 import {
   BrandedDocumentSection,
@@ -852,6 +854,56 @@ export const DailyTeacherDiary: React.FC<DailyTeacherDiaryProps> = ({
     }
   };
 
+  // Sync queued offline voice-to-text observations from IndexedDB into Teacher's Diary
+  const handleSyncOfflineVoiceObservation = useCallback(
+    async (obs: OfflineVoiceObservation): Promise<boolean> => {
+      const nowIso = new Date().toISOString();
+      const syncedEntry: DailyTeacherDiaryEntry = {
+        id: `diary-voice-${obs.id}`,
+        date: obs.date || todayIso,
+        lessonNo: 'Voice',
+        academicSession: school.academicSession,
+        classNumber: autoClassNumber,
+        section: autoSection,
+        subject: obs.subject || subject || 'General',
+        topic: obs.topic || 'Classroom Voice Observation',
+        lessonName: obs.lessonName || 'Offline Voice Dictation Note',
+        lessonIntroduction: obs.transcript,
+        subTopic: obs.topic || 'Classroom Voice Observation',
+        learningObjectives: obs.transcript,
+        teachingMethodology: 'Dictated classroom observation synced from IndexedDB offline voice queue.',
+        classroomTeachingActivities: obs.transcript,
+        lessonExplanation: obs.transcript,
+        homeworkAssigned: '',
+        learningOutcomes: '',
+        dailyTeachingSummary: obs.transcript,
+        teachersRemarks: 'Synced from Offline Voice-to-Text IndexedDB Queue',
+        language: 'English',
+        kashmiriScript: 'perso-arabic',
+        teacherName: currentUser.name,
+        createdAt: obs.createdAt || nowIso,
+        updatedAt: nowIso,
+      };
+
+      setEntries((prev) => {
+        if (prev.some((e) => e.id === syncedEntry.id)) return prev;
+        return [syncedEntry, ...prev];
+      });
+
+      try {
+        const res = await apiFetch('/api/smart-edu/diary', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(syncedEntry),
+        });
+        return res.ok;
+      } catch {
+        return false;
+      }
+    },
+    [autoClassNumber, autoSection, currentUser.name, school.academicSession, school.name, subject, todayIso]
+  );
+
   const renderSavedDiaryCard = (entry: DailyTeacherDiaryEntry) => (
     <div
       key={entry.id}
@@ -1051,6 +1103,19 @@ export const DailyTeacherDiary: React.FC<DailyTeacherDiaryProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Offline Voice-to-Text Dictation & IndexedDB Sync Queue */}
+      <DiaryOfflineVoicePanel
+        date={date}
+        subject={subject}
+        topic={topic}
+        lessonName={lessonName}
+        onInsertTranscript={(text) => {
+          setIntroduction((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+        }}
+        onSyncObservationToDiary={handleSyncOfflineVoiceObservation}
+        onNotify={onNotify}
+      />
 
       {/* SECTION 1: 5-FIELD MANUAL INPUTS + AUTOMATIC KASHMIRI AI PREVIEW */}
       {activeSection === 'composer' && (

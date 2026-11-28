@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/apiConfig";
 import React, { useMemo, useState } from 'react';
 import {
   ShieldCheck,
@@ -50,6 +51,10 @@ import {
   exportMonthlyAttendancePdf,
   getMonthName,
 } from '../utils/digitalAttendanceExports';
+import {
+  AttendanceReportPeriod,
+  buildTeacherPeriodAttendancePdf,
+} from '../utils/smartAttendancePeriodReports';
 import { guardSensitiveExport } from '../utils/biometricProtection';
 
 const LEAVE_TYPES: TeacherLeaveType[] = [
@@ -169,7 +174,7 @@ export const TeacherRegistrationPanel: React.FC<TeacherRegistrationPanelProps> =
     }
     setSubmitting(true);
     try {
-      const resp = await fetch('/api/smart-attendance/register-teacher', {
+      const resp = await apiFetch('/api/smart-attendance/register-teacher', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -223,7 +228,7 @@ export const TeacherRegistrationPanel: React.FC<TeacherRegistrationPanelProps> =
 
   const handleActivationToggle = async (emp: DigitalEmployeeProfile, nextStatus: 'Active' | 'Suspended') => {
     try {
-      const resp = await fetch(
+      const resp = await apiFetch(
         `/api/smart-attendance/activate-teacher/${encodeURIComponent(emp.id)}`,
         {
           method: 'POST',
@@ -754,7 +759,7 @@ export const LeaveApprovalQueuePanel: React.FC<LeaveApprovalQueuePanelProps> = (
     }
     setBusyId(lv.id);
     try {
-      const resp = await fetch(`/api/smart-attendance/leaves/${encodeURIComponent(lv.id)}/decision`, {
+      const resp = await apiFetch(`/api/smart-attendance/leaves/${encodeURIComponent(lv.id)}/decision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1072,6 +1077,8 @@ export const AdminSecurityAndReportsPanel: React.FC<AdminSecurityAndReportsPanel
   const [reviewReasonByLogId, setReviewReasonByLogId] = useState<Record<string, string>>({});
   const [busyLogId, setBusyLogId] = useState<string | null>(null);
   const [reportScope, setReportScope] = useState<'school' | 'zeo' | 'ceo'>('school');
+  const [reportPeriod, setReportPeriod] = useState<AttendanceReportPeriod>('monthly');
+  const [selectedReportEmpId, setSelectedReportEmpId] = useState<string>('ALL');
 
   const todayIso = new Date().toISOString().slice(0, 10);
 
@@ -1166,7 +1173,7 @@ export const AdminSecurityAndReportsPanel: React.FC<AdminSecurityAndReportsPanel
   const toggleSecurityPolicy = async (field: keyof VpnSecurityPolicy) => {
     setPolicySaving(true);
     try {
-      const resp = await fetch('/api/smart-attendance/security-policy', {
+      const resp = await apiFetch('/api/smart-attendance/security-policy', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1197,7 +1204,7 @@ export const AdminSecurityAndReportsPanel: React.FC<AdminSecurityAndReportsPanel
     }
     setBusyLogId(log.id);
     try {
-      const resp = await fetch('/api/smart-attendance/attendance/manual-review', {
+      const resp = await apiFetch('/api/smart-attendance/attendance/manual-review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1241,25 +1248,105 @@ export const AdminSecurityAndReportsPanel: React.FC<AdminSecurityAndReportsPanel
   };
 
   const handleExportPdf = async () => {
-    const ok = await guardSensitiveExport('Export Teacher Monthly Attendance Register (PDF)');
+    const ok = await guardSensitiveExport(`Export Teacher ${reportPeriod} Attendance Report (PDF)`);
     if (!ok) return;
-    const summaries = employees.map((emp) =>
-      computeMonthlyEmployeeSummary({
-        employee: emp,
+    if (reportPeriod === 'monthly' && selectedReportEmpId === 'ALL') {
+      const summaries = employees.map((emp) =>
+        computeMonthlyEmployeeSummary({
+          employee: emp,
+          monthKey,
+          records,
+          categories,
+          weeklyOffDay: 0,
+        })
+      );
+      exportMonthlyAttendancePdf({
+        school,
+        academicSession: '2026-27',
         monthKey,
-        records,
-        categories,
-        weeklyOffDay: 0,
-      })
-    );
-    exportMonthlyAttendancePdf({
+        summaries,
+        orientation: 'landscape',
+      });
+      onToast('Monthly Attendance Register (.pdf) exported.');
+      return;
+    }
+    const anchorDate = `${monthKey}-01` > todayIso ? todayIso : reportPeriod === 'daily' ? todayIso : `${monthKey}-15`;
+    const { doc, filename, label } = buildTeacherPeriodAttendancePdf({
       school,
-      academicSession: '2026-27',
-      monthKey,
-      summaries,
-      orientation: 'landscape',
+      employees,
+      records,
+      leaves: hierarchicalLeaves,
+      period: reportPeriod,
+      anchorDateIso: anchorDate,
+      selectedEmployeeId: selectedReportEmpId,
     });
-    onToast('Monthly Attendance Register (.pdf) exported.');
+    doc.save(filename);
+    onToast(`${label} downloaded (${filename}).`);
+  };
+
+  const handlePrintPeriodPdf = async () => {
+    const ok = await guardSensitiveExport(`Print Teacher ${reportPeriod} Attendance Report`);
+    if (!ok) return;
+    const anchorDate = reportPeriod === 'daily' ? todayIso : `${monthKey}-15`;
+    const { doc, label } = buildTeacherPeriodAttendancePdf({
+      school,
+      employees,
+      records,
+      leaves: hierarchicalLeaves,
+      period: reportPeriod,
+      anchorDateIso: anchorDate,
+      selectedEmployeeId: selectedReportEmpId,
+    });
+    doc.autoPrint();
+    const blobUrl = doc.output('bloburl');
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    iframe.src = String(blobUrl);
+    document.body.appendChild(iframe);
+    iframe.onload = () => {
+      try {
+        iframe.contentWindow?.print();
+      } catch {
+        // fallback if blocked
+      }
+      window.setTimeout(() => iframe.remove(), 30_000);
+    };
+    onToast(`Prepared ${label} for printing.`);
+  };
+
+  const handleSharePeriodPdf = async () => {
+    const ok = await guardSensitiveExport(`Share Teacher ${reportPeriod} Attendance Report`);
+    if (!ok) return;
+    const anchorDate = reportPeriod === 'daily' ? todayIso : `${monthKey}-15`;
+    const { doc, filename, label } = buildTeacherPeriodAttendancePdf({
+      school,
+      employees,
+      records,
+      leaves: hierarchicalLeaves,
+      period: reportPeriod,
+      anchorDateIso: anchorDate,
+      selectedEmployeeId: selectedReportEmpId,
+    });
+    const blob = doc.output('blob');
+    if (
+      typeof File !== 'undefined' &&
+      typeof navigator !== 'undefined' &&
+      typeof navigator.share === 'function' &&
+      typeof navigator.canShare === 'function'
+    ) {
+      try {
+        const pdfFile = new File([blob], filename, { type: 'application/pdf' });
+        if (navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({ files: [pdfFile], title: label });
+          onToast(`Shared ${label}.`);
+          return;
+        }
+      } catch {
+        // fall back to save
+      }
+    }
+    doc.save(filename);
+    onToast(`Downloaded ${filename} for sharing.`);
   };
 
   const pendingSecurityLogs = securityLogs.filter((l) => l.reviewStatus === 'Pending_Review');
@@ -1305,7 +1392,32 @@ export const AdminSecurityAndReportsPanel: React.FC<AdminSecurityAndReportsPanel
                 Real-time breakdown for {todayIso}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={reportPeriod}
+                onChange={(e) => setReportPeriod(e.target.value as AttendanceReportPeriod)}
+                aria-label="Attendance report period"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-semibold text-slate-900 dark:text-white"
+              >
+                <option value="daily">Daily Report</option>
+                <option value="monthly">Monthly Report</option>
+                <option value="quarterly">Quarterly Report</option>
+                <option value="half-yearly">Half-Yearly Report</option>
+                <option value="yearly">Yearly Report</option>
+              </select>
+              <select
+                value={selectedReportEmpId}
+                onChange={(e) => setSelectedReportEmpId(e.target.value)}
+                aria-label="Filter teacher for report"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white max-w-[160px]"
+              >
+                <option value="ALL">All Teachers</option>
+                {employees.map((emp) => (
+                  <option key={emp.employeeId} value={emp.employeeId}>
+                    {emp.name}
+                  </option>
+                ))}
+              </select>
               <input
                 type="month"
                 value={monthKey}
@@ -1315,7 +1427,7 @@ export const AdminSecurityAndReportsPanel: React.FC<AdminSecurityAndReportsPanel
               <button
                 type="button"
                 onClick={handleExportExcel}
-                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5"
+                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 Excel
@@ -1323,10 +1435,24 @@ export const AdminSecurityAndReportsPanel: React.FC<AdminSecurityAndReportsPanel
               <button
                 type="button"
                 onClick={handleExportPdf}
-                className="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold flex items-center gap-1.5"
+                className="px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold flex items-center gap-1"
               >
                 <FileText className="w-3.5 h-3.5" />
                 PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => void handlePrintPeriodPdf()}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold"
+              >
+                Print
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSharePeriodPdf()}
+                className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+              >
+                Share PDF
               </button>
             </div>
           </div>

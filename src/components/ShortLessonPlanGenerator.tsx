@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/apiConfig";
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Sparkles,
@@ -317,7 +318,7 @@ export const ShortLessonPlanGenerator: React.FC<ShortLessonPlanGeneratorProps> =
   };
 
   useEffect(() => {
-    fetch('/api/short-lesson-plan/saved')
+    apiFetch('/api/short-lesson-plan/saved')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.ok && Array.isArray(data.plans)) setSavedPlans(data.plans);
@@ -351,7 +352,7 @@ export const ShortLessonPlanGenerator: React.FC<ShortLessonPlanGeneratorProps> =
     }
     setGenerating(true);
     try {
-      const resp = await fetch('/api/short-lesson-plan/generate', {
+      const resp = await apiFetch('/api/short-lesson-plan/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -382,7 +383,7 @@ export const ShortLessonPlanGenerator: React.FC<ShortLessonPlanGeneratorProps> =
     if (plan.language === nextLang) return;
     setTranslating(true);
     try {
-      const resp = await fetch('/api/short-lesson-plan/translate', {
+      const resp = await apiFetch('/api/short-lesson-plan/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -420,7 +421,7 @@ export const ShortLessonPlanGenerator: React.FC<ShortLessonPlanGeneratorProps> =
   ) => {
     setRegeneratingSection(section);
     try {
-      const resp = await fetch('/api/short-lesson-plan/regenerate-section', {
+      const resp = await apiFetch('/api/short-lesson-plan/regenerate-section', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -447,7 +448,7 @@ export const ShortLessonPlanGenerator: React.FC<ShortLessonPlanGeneratorProps> =
   const handleSavePlan = async () => {
     setSaving(true);
     try {
-      const resp = await fetch('/api/short-lesson-plan/saved', {
+      const resp = await apiFetch('/api/short-lesson-plan/saved', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -476,7 +477,7 @@ export const ShortLessonPlanGenerator: React.FC<ShortLessonPlanGeneratorProps> =
 
   const handleDeleteSaved = async (id: string) => {
     try {
-      const resp = await fetch(`/api/short-lesson-plan/saved/${encodeURIComponent(id)}`, {
+      const resp = await apiFetch(`/api/short-lesson-plan/saved/${encodeURIComponent(id)}`, {
         method: 'DELETE',
       });
       const data = await resp.json();

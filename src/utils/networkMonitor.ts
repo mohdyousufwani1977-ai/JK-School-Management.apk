@@ -1,3 +1,4 @@
+import { apiFetch } from "./apiConfig";
 import type { NetworkSecurityAssessment, VpnSecurityPolicy } from '../types/digitalAttendance';
 
 export interface ClientNetworkHints {
@@ -45,7 +46,7 @@ export async function checkNetworkSecurityStatus(
   simulateVpnTunnel = false
 ): Promise<NetworkMonitorResult> {
   const hints = collectClientNetworkHints(simulateVpnTunnel);
-  const resp = await fetch('/api/smart-attendance/network-check', {
+  const resp = await apiFetch('/api/smart-attendance/network-check', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(hints),
@@ -69,7 +70,7 @@ export async function setVpnAdminOverride(params: {
   actorName: string;
   actorRole: string;
 }): Promise<VpnSecurityPolicy> {
-  const resp = await fetch('/api/smart-attendance/security-policy', {
+  const resp = await apiFetch('/api/smart-attendance/security-policy', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

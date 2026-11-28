@@ -71,7 +71,14 @@ export default defineConfig(() => {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,webmanifest,json}'],
           maximumFileSizeToCacheInBytes: 16 * 1024 * 1024, // 16 MiB limit for offline cache
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/^\/api\//, /\.apk$/i, /^\/assets\//, /^\/__\//],
+          navigateFallbackAllowlist: [/^\/.*/],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/__\//,
+            /^\/assets\//,
+            /\.apk$/i,
+            /\.(?:js|mjs|css|map|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|eot|json|webmanifest|txt|xml|pdf|zip)$/i,
+          ],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
@@ -112,7 +119,7 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     optimizeDeps: {

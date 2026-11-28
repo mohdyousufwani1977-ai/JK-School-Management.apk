@@ -12,6 +12,7 @@ import {
 } from './server/utils/adminAuthGuard';
 import { registerSmartAttendanceRoutes } from './server/smartAttendanceRouter';
 import { registerShortLessonPlanRoutes } from './server/shortLessonPlanRouter';
+import { registerTeachersManualRoutes } from './server/teachersManualRouter';
 
 const PORT = 3000;
 const JKEPM_STORE_PATH = path.resolve(process.cwd(), '.jkepm-portal-store.json');
@@ -2781,17 +2782,36 @@ async function startServer() {
   // Mount AI-Powered Short Lesson Plan Generator REST APIs
   registerShortLessonPlanRoutes(app);
 
+  // Mount Digital Teachers Manual & Jammu & Kashmir Holiday Calendar REST APIs
+  registerTeachersManualRoutes(app);
+
   // Return clean JSON 404 for unknown /api/* routes in both development and production
   app.use('/api', (_req, res) => {
     res.status(404).json({ ok: false, error: 'API endpoint not found.' });
   });
 
   if (process.env.NODE_ENV !== 'production') {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
+    const vitePromise = createViteServer({
+      server: {
+        middlewareMode: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : undefined,
+      },
       appType: 'spa',
     });
-    app.use(vite.middlewares);
+
+    vitePromise
+      .then(() => {
+        console.log('Vite dev middleware ready');
+      })
+      .catch((err) => {
+        console.error('Failed to initialize Vite dev middleware:', err);
+      });
+
+    app.use((req, res, next) => {
+      vitePromise
+        .then((vite) => vite.middlewares(req, res, next))
+        .catch(next);
+    });
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
     app.use(
@@ -2810,9 +2830,17 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
+  });
+
+  server.on('error', (err) => {
+    console.error('HTTP server failed to bind port 3000:', err);
+    process.exit(1);
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('Fatal server startup error:', err);
+  process.exit(1);
+});

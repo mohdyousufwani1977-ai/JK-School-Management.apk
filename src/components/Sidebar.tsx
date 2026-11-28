@@ -39,6 +39,7 @@ export type TabType =
   | 'evaluation-register'
   | 'attendance'
   | 'digital-staff-attendance'
+  | 'teachers-manual'
   | 'holistic-assessment'
   | 'progress-cards'
   | 'teacher-subject-results'
@@ -108,6 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'evaluation-register' as TabType, label: language === 'ur' ? 'تشخیصی رجسٹر' : 'Evaluation Register', icon: FileSpreadsheet },
     { id: 'attendance' as TabType, label: t.attendance || 'Attendance', icon: CalendarCheck },
     { id: 'digital-staff-attendance' as TabType, label: language === 'ur' ? 'اسمارٹ ڈیجیٹل حاضری نظام' : 'Smart Digital Attendance', icon: ShieldCheck },
+    { id: 'teachers-manual' as TabType, label: language === 'ur' ? 'ٹیچرز مینوئل اور تعطیلات کیلنڈر' : 'Teachers Manual & J&K Calendar', icon: CalendarDays },
     { id: 'holistic-assessment' as TabType, label: language === 'ur' ? 'جامع تشخیص' : 'Holistic Assessment', icon: Sparkles },
     { id: 'progress-cards' as TabType, label: language === 'ur' ? 'ترقیاتی کارڈ' : 'Progress Cards', icon: Award },
     { id: 'id-card-maker' as TabType, label: language === 'ur' ? 'اسمارٹ شناختی کارڈ میکر' : 'Smart ID Card Maker', icon: IdCard },

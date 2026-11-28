@@ -1,3 +1,4 @@
+import { apiFetch } from "./utils/apiConfig";
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -862,7 +863,7 @@ export async function syncAllAttendanceAndLeavesToFirebase(params: {
     const recentTeacherAtt = teacherAttendance.slice(0, 40);
     await Promise.allSettled(
       recentTeacherAtt.map((rec) =>
-        fetch('/api/teacher-attendance', {
+        apiFetch('/api/teacher-attendance', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(rec),
@@ -872,7 +873,7 @@ export async function syncAllAttendanceAndLeavesToFirebase(params: {
     const activeLeaves = teacherLeaves.filter((l) => l.deletedStatus !== 'Deleted').slice(0, 40);
     await Promise.allSettled(
       activeLeaves.map((lv) =>
-        fetch('/api/leaves', {
+        apiFetch('/api/leaves', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(lv),

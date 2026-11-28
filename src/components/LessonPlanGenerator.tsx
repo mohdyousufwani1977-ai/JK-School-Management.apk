@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/apiConfig";
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ClipboardList,
@@ -217,7 +218,7 @@ export const LessonPlanGenerator: React.FC<LessonPlanGeneratorProps> = ({
     setShareAssist(null);
     setIsLoading(true);
     try {
-      const res = await fetch('/api/smart-edu/generate', {
+      const res = await apiFetch('/api/smart-edu/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -9,7 +9,7 @@ export const NAVIGATION_LOG_STORAGE_KEY = 'school_master_navigation_logs_v1';
 export const OFFLINE_SYNC_QUEUE_KEY = 'school_master_offline_sync_queue_v1';
 export const DEVICE_ID_STORAGE_KEY = 'school_master_device_id_v1';
 
-import { PRODUCTION_APP_URL, resolveApiUrl } from './apiConfig';
+import { PRODUCTION_APP_URL, resolveApiUrl, apiFetch } from "./apiConfig";
 import { isValidSpaRoutePath } from './hashRouter';
 
 export { PRODUCTION_APP_URL };
@@ -356,7 +356,7 @@ export async function runProductionHeartbeatPing(
   const timestamp = new Date().toISOString();
   const resolvedEndpoint = resolveApiUrl(endpoint);
   try {
-    const response = await fetch(resolvedEndpoint, {
+    const response = await apiFetch(resolvedEndpoint, {
       method: 'GET',
       cache: 'no-store',
       headers: { Accept: 'application/json' },

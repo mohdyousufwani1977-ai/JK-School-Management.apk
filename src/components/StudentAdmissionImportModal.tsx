@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/apiConfig";
 import React, { useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import JSZip from 'jszip';
@@ -400,7 +401,7 @@ export const StudentAdmissionImportModal: React.FC<StudentAdmissionImportModalPr
       }
 
       if (aiFilesPayload.length > 0 || docxRawTexts.length > 0) {
-        const res = await fetch('/api/ocr/extract-students', {
+        const res = await apiFetch('/api/ocr/extract-students', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

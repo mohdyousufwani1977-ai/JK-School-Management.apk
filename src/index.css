@@ -171,11 +171,28 @@ html.dark .bg-slate-100 {
 
 /* Custom Print Layout Optimization for Report Cards & Statements */
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 18mm 10mm 16mm 10mm;
+  }
+
+  /* Force background colors, badges, table fills, and gradients across all browsers */
+  *,
+  *::before,
+  *::after,
+  html,
+  body {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
   /* Hide interactive web UI during printing */
   .no-print,
   nav,
   aside,
-  header,
+  header:not(.report-card-print-header),
+  footer:not(.report-card-print-footer),
   button,
   .print-hide {
     display: none !important;
@@ -196,13 +213,69 @@ html.dark .bg-slate-100 {
     width: 100% !important;
   }
 
+  /* Persistent School Header repeated on every printed page */
+  .report-card-print-header {
+    display: flex !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 15mm !important;
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+    padding: 2.5mm 6mm !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    border-bottom: 2px solid #4f46e5 !important;
+    z-index: 9999 !important;
+  }
+
+  /* Persistent School Footer repeated on every printed page */
+  .report-card-print-footer {
+    display: flex !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 11mm !important;
+    background-color: #f8fafc !important;
+    color: #334155 !important;
+    padding: 2mm 6mm !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    border-top: 1.5px solid #cbd5e1 !important;
+    font-size: 9px !important;
+    z-index: 9999 !important;
+  }
+
+  /* Table wrapper reserves exact header/footer space on EVERY printed page so content never collides */
+  .report-card-print-layout-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  .report-card-print-header-spacer {
+    height: 17mm !important;
+  }
+
+  .report-card-print-footer-spacer {
+    height: 13mm !important;
+  }
+
   .printable-card {
     box-shadow: none !important;
     border: 1px solid #1e293b !important;
     page-break-after: always;
-    margin: 0 auto;
+    break-after: page;
+    margin: 0 auto !important;
     width: 100% !important;
     max-width: 100% !important;
+    background-color: #ffffff !important;
+  }
+
+  .printable-card:last-of-type {
+    page-break-after: auto;
+    break-after: auto;
   }
 
   .page-break-always {

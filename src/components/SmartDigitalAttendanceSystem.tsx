@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/apiConfig";
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Camera,
@@ -219,7 +220,7 @@ export const SmartDigitalAttendanceSystem: React.FC<SmartDigitalAttendanceSystem
   const fetchServerState = useCallback(async () => {
     setLoadingState(true);
     try {
-      const resp = await fetch('/api/smart-attendance/state');
+      const resp = await apiFetch('/api/smart-attendance/state');
       if (!resp.ok) return;
       const data = await resp.json();
       if (data?.ok && data.state) {
@@ -505,7 +506,7 @@ export const SmartDigitalAttendanceSystem: React.FC<SmartDigitalAttendanceSystem
 
   const handleCheckout = async () => {
     try {
-      const resp = await fetch('/api/smart-attendance/attendance/checkout', {
+      const resp = await apiFetch('/api/smart-attendance/attendance/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -553,7 +554,7 @@ export const SmartDigitalAttendanceSystem: React.FC<SmartDigitalAttendanceSystem
     }
     setSubmittingLeave(true);
     try {
-      const resp = await fetch('/api/smart-attendance/leaves', {
+      const resp = await apiFetch('/api/smart-attendance/leaves', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -605,7 +606,7 @@ export const SmartDigitalAttendanceSystem: React.FC<SmartDigitalAttendanceSystem
     try {
       const hmName = currentUser.name || 'Headmaster / Principal';
       const hmEmpId = `HM-${(school.code || '001').slice(-4)}`;
-      const resp = await fetch('/api/smart-attendance/leaves', {
+      const resp = await apiFetch('/api/smart-attendance/leaves', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -646,7 +647,7 @@ export const SmartDigitalAttendanceSystem: React.FC<SmartDigitalAttendanceSystem
 
   const handleCancelLeave = async (lv: HierarchicalLeaveApplication) => {
     try {
-      const resp = await fetch(`/api/smart-attendance/leaves/${encodeURIComponent(lv.id)}/decision`, {
+      const resp = await apiFetch(`/api/smart-attendance/leaves/${encodeURIComponent(lv.id)}/decision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -8,7 +8,6 @@ import {
   HashRouter,
   Routes,
   Route,
-  Navigate,
   useLocation,
   useNavigate,
 } from 'react-router-dom';
@@ -55,6 +54,7 @@ import { SmartIdCardMaker } from './components/SmartIdCardMaker';
 import { PrincipalManagement } from './components/PrincipalManagement';
 import { JkepmAppraisalPortal } from './components/JkepmAppraisalPortal';
 import { SmartDigitalAttendanceSystem } from './components/SmartDigitalAttendanceSystem';
+import { TeachersManualHub } from './components/TeachersManualHub';
 import { UrduNastaleeqPdfMaker } from './components/UrduNastaleeqPdfMaker';
 import { StudentPortalDashboard } from './components/StudentPortalDashboard';
 import { GlobalBiometricExportModal } from './components/BiometricExportGuard';
@@ -356,23 +356,58 @@ function SchoolMasterApp() {
     );
   };
 
-  // React Router HashRouter + NavigationObserver: sync `#/<tab>` without triggering server 404s
+  // React Router HashRouter + Strict Deep-Link Observer:
+  // Always resolve `#/<module>` (including nested sub-paths, aliases, and `?tab=` deep links)
+  // against the root index.html document without triggering 404 errors in Android WebView.
   useEffect(() => {
-    const firstSegment = (location.pathname || '/').replace(/^\/+|\/+$/g, '').split('/')[0] || '';
-    const routeTab = resolveSegmentToTab(firstSegment);
-    if (routeTab && routeTab !== currentTab) {
-      setCurrentTab(routeTab);
+    const rawHashSegments = (location.pathname || '/')
+      .replace(/^\/+|\/+$/g, '')
+      .split('/')
+      .filter(Boolean);
+    const firstSegment = rawHashSegments[0] || '';
+    const directHashTab = resolveSegmentToTab(firstSegment);
+
+    if (directHashTab) {
+      if (directHashTab !== currentTab) {
+        setCurrentTab(directHashTab);
+      }
+      // Canonicalize aliases (e.g. #/jk-holidays -> #/teachers-manual) while preserving sub-paths
+      if (firstSegment.toLowerCase() !== directHashTab) {
+        const subPath = rawHashSegments.slice(1).join('/');
+        navigate(subPath ? `/${directHashTab}/${subPath}` : `/${directHashTab}`, { replace: true });
+      }
+      observeAndRecoverRoute(directHashTab);
+      return;
     }
-    observeAndRecoverRoute(routeTab || currentTab);
+
+    // Fallback: resolve from query (?tab=...) or HTTP(S) pathname deep link, or default to dashboard
+    const parsed = parseRouteFromLocation();
+    const resolvedTab = parsed.tab || 'dashboard';
+    if (resolvedTab !== currentTab) {
+      setCurrentTab(resolvedTab);
+    }
+    const targetPath = parsed.subPath ? `/${resolvedTab}/${parsed.subPath}` : `/${resolvedTab}`;
+    if (location.pathname !== targetPath) {
+      navigate(targetPath, { replace: true });
+    }
+    observeAndRecoverRoute(resolvedTab);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
-    const firstSegment = (location.pathname || '/').replace(/^\/+|\/+$/g, '').split('/')[0] || '';
+    const rawHashSegments = (location.pathname || '/')
+      .replace(/^\/+|\/+$/g, '')
+      .split('/')
+      .filter(Boolean);
+    const firstSegment = rawHashSegments[0] || '';
     const routeTab = resolveSegmentToTab(firstSegment);
+
     if (routeTab !== currentTab) {
       navigate(`/${currentTab}`, { replace: false });
     }
-    // Normalize any legacy HTTP(S) pathname deep link (e.g. /attendance) back to root index.html + hash
+
+    // On HTTP(S) web origins only (never touch `file:///android_asset/www/index.html` pathname in Android WebView),
+    // normalize any non-root pathname deep link (e.g. /attendance) back to root `/#/<tab>`
+    // so subsequent reloads always load the root index.html document instead of a server 404.
     if (
       typeof window !== 'undefined' &&
       (window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
@@ -382,7 +417,7 @@ function SchoolMasterApp() {
       try {
         window.history.replaceState(null, '', `/#/${currentTab}`);
       } catch {
-        // ignore sandbox history errors
+        // ignore sandboxed history restrictions
       }
     }
     observeAndRecoverRoute(currentTab);
@@ -2271,6 +2306,21 @@ function SchoolMasterApp() {
             language={language}
           />
         );
+      case 'teachers-manual':
+        return (
+          <TeachersManualHub
+            school={school}
+            teachers={teachers}
+            teacherAttendance={teacherAttendance}
+            leaveApplications={leaveApplications}
+            currentUser={currentUser}
+            effectiveRole={effectiveRole}
+            isOffline={isOffline}
+            onSaveTeacherAttendance={handleSaveTeacherAttendance}
+            onNavigateTab={(tab) => setCurrentTab(tab)}
+            onUpdateSchool={setSchool}
+          />
+        );
       case 'holistic-assessment':
         return (
           <HolisticAssessmentModule
@@ -3028,14 +3078,55 @@ function SchoolMasterApp() {
   return appContent;
 }
 
+/**
+ * Strict root HashRouter guard for Android WebView (`file:///android_asset/www/index.html`),
+ * iOS WKWebView, Desktop PWA, and Web deep links.
+ * Ensures every launch path, query parameter (`?tab=...`), alias (`#/jk-holidays`), or
+ * deep-linked module (`#/ai-smart-edu/lesson-plan`) resolves cleanly against the root
+ * document without ever triggering a 404 or clobbering incoming deep links.
+ */
+function StrictHashRouteResolver() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const segments = (location.pathname || '/')
+      .replace(/^\/+|\/+$/g, '')
+      .split('/')
+      .filter(Boolean);
+
+    // Strip any accidental `android_asset/www/index.html` or `index.html` prefix inside the hash
+    const cleanedFirst = segments[0] || '';
+    const directTab = resolveSegmentToTab(cleanedFirst);
+
+    if (directTab) {
+      if (cleanedFirst.toLowerCase() !== directTab) {
+        const rest = segments.slice(1).join('/');
+        navigate(rest ? `/${directTab}/${rest}` : `/${directTab}`, { replace: true });
+      }
+      return;
+    }
+
+    const parsed = parseRouteFromLocation();
+    const canonicalPath = parsed.subPath ? `/${parsed.tab}/${parsed.subPath}` : `/${parsed.tab}`;
+    if (location.pathname !== canonicalPath) {
+      navigate(canonicalPath, { replace: true });
+    }
+  }, [location.pathname, location.search, navigate]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <HashRouter>
+      <StrictHashRouteResolver />
       <PermissionsProvider>
         <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/" element={<SchoolMasterApp />} />
+          <Route path="/:module" element={<SchoolMasterApp />} />
           <Route path="/:module/*" element={<SchoolMasterApp />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<SchoolMasterApp />} />
         </Routes>
       </PermissionsProvider>
     </HashRouter>

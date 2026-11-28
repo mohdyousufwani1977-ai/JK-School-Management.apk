@@ -1976,26 +1976,86 @@ export const ReportCardGenerator: React.FC<ReportCardGeneratorProps> = ({
         </div>
       )}
 
+      {/* Persistent School Header & Footer repeated on EVERY printed page via @media print */}
+      <header className="report-card-print-header hidden print:flex">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {school.logoDataUrl ? (
+            <img
+              src={school.logoDataUrl}
+              alt={school.name}
+              className="w-8 h-8 object-contain rounded bg-white p-0.5 shrink-0"
+            />
+          ) : (
+            <SchoolEmblem size={28} />
+          )}
+          <div className="min-w-0">
+            <div className="text-[11px] font-black uppercase tracking-wide truncate text-white">
+              {school.name}
+            </div>
+            <div className="text-[9px] text-slate-300 truncate">
+              {school.address} · U-DISE+: {school.code}
+            </div>
+          </div>
+        </div>
+        <div className="text-right shrink-0">
+          <div className="text-[10px] font-extrabold text-amber-300 uppercase">
+            Holistic Student Progress Card
+          </div>
+          <div className="text-[9px] text-slate-300">
+            Session: {school.academicSession} · Class {selectedClass}-{selectedSection}
+          </div>
+        </div>
+      </header>
+
+      <footer className="report-card-print-footer hidden print:flex">
+        <span className="font-semibold">
+          {school.name} · Official Academic Record (Color-Preserved Print)
+        </span>
+        <span>Class Teacher Signature ____________ &nbsp;|&nbsp; Principal / Headmaster ____________</span>
+      </footer>
+
       {/* Hidden on screen, visible during native print for current report card view (bypasses download workflow) */}
       {!selectedStudentSummary && !isConsolidatedDocOpen && (
         <div className="hidden print:block">
-          {(selectedGradeFilter !== 'all' ? filteredByGradeStudents : studentSummaries).map((summary, idx, arr) => {
-            const student = students.find((s) => s.id === summary.studentId);
-            return (
-              <div key={summary.studentId} className="batch-card-wrapper mb-6 print:mb-0">
-                <SingleStudentProgressCardView
-                  summary={summary}
-                  student={student}
-                  school={school}
-                  marksEntries={marksEntries}
-                  holisticRecord={holisticRecords?.[summary.studentId]}
-                  subjectConfigs={classSubjects}
-                  pageIndex={idx}
-                  totalPages={arr.length}
-                />
-              </div>
-            );
-          })}
+          <table className="report-card-print-layout-table">
+            <thead>
+              <tr>
+                <td>
+                  <div className="report-card-print-header-spacer" />
+                </td>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  {(selectedGradeFilter !== 'all' ? filteredByGradeStudents : studentSummaries).map((summary, idx, arr) => {
+                    const student = students.find((s) => s.id === summary.studentId);
+                    return (
+                      <div key={summary.studentId} className="batch-card-wrapper mb-6 print:mb-0">
+                        <SingleStudentProgressCardView
+                          summary={summary}
+                          student={student}
+                          school={school}
+                          marksEntries={marksEntries}
+                          holisticRecord={holisticRecords?.[summary.studentId]}
+                          subjectConfigs={classSubjects}
+                          pageIndex={idx}
+                          totalPages={arr.length}
+                        />
+                      </div>
+                    );
+                  })}
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>
+                  <div className="report-card-print-footer-spacer" />
+                </td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
       )}
     </div>

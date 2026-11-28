@@ -1,11 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
-import { installGlobalApiFetchInterceptor } from './utils/apiConfig';
-
-// Ensure all relative /api/* requests resolve to configured production APP_URL
-// when running inside Android/iOS WebView local asset bundles (file:// or Capacitor).
-installGlobalApiFetchInterceptor();
 
 createRoot(document.getElementById('root')!).render(<App />);
 
@@ -28,5 +23,3 @@ if (
       });
   });
 }
-
-

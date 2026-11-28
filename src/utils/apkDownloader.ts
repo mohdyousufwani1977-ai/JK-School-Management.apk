@@ -1,3 +1,4 @@
+import { apiFetch } from "./apiConfig";
 /**
  * Utility to verify and download the School Master Android Application Package (.apk)
  * with real-time streaming progress reporting and availability fallback handling.
@@ -57,7 +58,7 @@ export async function downloadAndroidApkWithProgress(
   }
 
   try {
-    const response = await fetch(apkUrl, { method: 'GET', cache: 'no-cache' });
+    const response = await apiFetch(apkUrl, { method: 'GET', cache: 'no-cache' });
     if (!response.ok) {
       return {
         success: false,

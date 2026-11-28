@@ -1,3 +1,4 @@
+import { apiFetch } from "../utils/apiConfig";
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   School,
@@ -338,7 +339,7 @@ export const Header: React.FC<HeaderProps> = ({
       role: roleParam,
       userId: currentUser.id || '',
     });
-    fetch(`/api/notifications?${params.toString()}`)
+    apiFetch(`/api/notifications?${params.toString()}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data?.ok || !Array.isArray(data.notifications) || data.notifications.length === 0) return;
@@ -474,7 +475,7 @@ export const Header: React.FC<HeaderProps> = ({
     setNotifications((prev) =>
       prev.map((n) => (n.id === item.id ? { ...n, read: true } : n))
     );
-    fetch(`/api/notifications/${encodeURIComponent(item.id)}/read`, {
+    apiFetch(`/api/notifications/${encodeURIComponent(item.id)}/read`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ read: true }),
@@ -492,7 +493,7 @@ export const Header: React.FC<HeaderProps> = ({
     setNotifications((prev) =>
       prev.map((n) => (visibleIds.has(n.id) ? { ...n, read: true } : n))
     );
-    fetch('/api/notifications/mark-all-read', {
+    apiFetch('/api/notifications/mark-all-read', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -512,7 +513,7 @@ export const Header: React.FC<HeaderProps> = ({
       prev.map((n) => {
         if (n.id !== id) return n;
         const nextRead = !n.read;
-        fetch(`/api/notifications/${encodeURIComponent(id)}/read`, {
+        apiFetch(`/api/notifications/${encodeURIComponent(id)}/read`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ read: nextRead }),

@@ -146,35 +146,49 @@ export function runDeepSystemScan(): {
  * Intercepts network calls when ad blocker is enabled
  */
 export function initializeAdBlockerInterceptors(): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+  if (desc && desc.get && !desc.set && !desc.writable) {
+    // Sandboxed / strict browser environment where window.fetch is getter-only
+    return () => {};
+  }
+
   const originalFetch = window.fetch;
-  
-  window.fetch = async function (input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    
-    // Check if URL matches blocked tracker/ad pattern
-    const isBlocked = BLOCKED_AD_AND_TRACKER_PATTERNS.some((pattern) =>
-      url.toLowerCase().includes(pattern)
-    );
+  try {
+    window.fetch = async function (input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
-    if (isBlocked) {
-      console.warn(`[School Master Shield] Ad/Tracker blocked in background: ${url}`);
-      // Increment blocked count in background stats
-      try {
-        const stats = loadSecurityStats();
-        stats.adsBlockedCount += 1;
-        stats.trackersBlockedCount += 1;
-        stats.bandwidthSavedMb = Math.round((stats.bandwidthSavedMb + 0.05) * 100) / 100;
-        saveSecurityStats(stats);
-      } catch (e) {}
+      // Check if URL matches blocked tracker/ad pattern
+      const isBlocked = BLOCKED_AD_AND_TRACKER_PATTERNS.some((pattern) =>
+        url.toLowerCase().includes(pattern)
+      );
 
-      // Return synthetic empty 204 response
-      return new Response(null, { status: 204, statusText: 'No Content (Blocked by School Master Shield)' });
-    }
+      if (isBlocked) {
+        console.warn(`[School Master Shield] Ad/Tracker blocked in background: ${url}`);
+        try {
+          const stats = loadSecurityStats();
+          stats.adsBlockedCount += 1;
+          stats.trackersBlockedCount += 1;
+          stats.bandwidthSavedMb = Math.round((stats.bandwidthSavedMb + 0.05) * 100) / 100;
+          saveSecurityStats(stats);
+        } catch {
+          // ignore
+        }
 
-    return originalFetch.apply(this, [input, init]);
-  };
+        return new Response(null, { status: 204, statusText: 'No Content (Blocked by School Master Shield)' });
+      }
+
+      return originalFetch.apply(this, [input, init]);
+    };
+  } catch {
+    return () => {};
+  }
 
   return () => {
-    window.fetch = originalFetch;
+    try {
+      window.fetch = originalFetch;
+    } catch {
+      // ignore read-only fetch restore
+    }
   };
 }
